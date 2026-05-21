@@ -1,77 +1,48 @@
 <template>
   <td
-    :id="`cell-${x}-${y}`"
-    :class="cellClass"
-    :style="cellStyle"
-    @click="handleClick"
-    @contextmenu.prevent="handleRightClick"
+    class="cell"
+    :class="{ open: isOpen }"
+    @click="$emit('leftClick', x, y)"
+    @contextmenu.prevent="$emit('rightClick', x, y)"
   >
-    {{ cellContent }}
+    {{ content }}
   </td>
 </template>
+
 <script setup>
 import { computed } from 'vue'
-import { numColors } from '../composables/useMinesweeper.js'
 
-const props = defineProps({
-  x: Number,
-  y: Number,
-  value: Number,
-  isVisited: Boolean,
-  hasFlag: Boolean,
-})
+const props = defineProps(['x', 'y', 'board', 'visited', 'minesBoard', 'flags', 'gameOver'])
 
-const emit = defineEmits(['click', 'rightClick'])
-const cellClass = computed(() => {
-  return props.isVisited ? 'cell open' : 'cell'
+const isOpen = computed(
+  () =>
+    props.visited[props.x][props.y] || (props.gameOver && props.minesBoard[props.x][props.y] === 1),
+)
+
+const content = computed(() => {
+  if (props.flags[props.x][props.y] && !props.visited[props.x][props.y]) return '🚩'
+  if (props.gameOver && props.minesBoard[props.x][props.y] === 1) return '💣'
+  if (!props.visited[props.x][props.y]) return ''
+
+  const val = props.board[props.x][props.y]
+  return val === 0 ? '' : val
 })
-const cellStyle = computed(() => {
-  if (!props.isVisited) return {}
-  const color = numColors[props.value]
-  return color ? { color } : {}
-})
-const cellContent = computed(() => {
-  if (props.hasFlag && !props.isVisited) {
-    return '🚩'
-  }
-  if (props.isVisited) {
-    const value = props.value
-    if (value === 0) {
-      return ''
-    }
-    if (value > 0) {
-      return value
-    }
-  }
-  return ''
-})
-function handleClick() {
-  emit('click', { x: props.x, y: props.y })
-}
-function handleRightClick() {
-  emit('rightClick', { x: props.x, y: props.y })
-}
 </script>
 <style scoped>
-/* 未打开状态 */
-td.cell {
+.cell {
   width: 35px;
   height: 35px;
   border: 2px solid #ccc;
-
   text-align: center;
   vertical-align: middle;
   font-weight: bold;
   cursor: pointer;
   user-select: none;
-
   background-color: #3300ff;
   color: white;
-  transition: background-color 0.2s;
 }
 
-/* 打开状态 */
-td.cell.open {
+.cell.open {
   background-color: #eee;
   color: black;
 }
